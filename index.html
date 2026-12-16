@@ -2,20 +2,177 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Gym</title>
+<style>
+body{background:#142033;color:white;font-family:Arial;margin:0;padding:18px;text-align:center}
+button{padding:15px;margin:6px;border:0;border-radius:12px;font-size:17px}
+.main{background:#25b56a;color:white}
+.card{background:#263750;padding:18px;border-radius:18px;margin:15px 0}
+input{width:75px;padding:10px;font-size:20px;border-radius:8px}
+#clock{font-size:55px;font-weight:bold}
+small{color:#b8c7d9}
+</style>
 </head>
-<body style="background:#142033;color:white;text-align:center;font-family:Arial;padding:30px">
-
-  <h1>💪 MY GYM</h1>
-  <h2>Il mio allenamento</h2>
-
-  <p>Benvenuto Fabrizio</p>
-
-  <button style="padding:20px;font-size:20px;border-radius:12px"
-  onclick="alert('My Gym funziona!')">
-  INIZIA ALLENAMENTO
-  </button>
-
+<body>
+<h1>💪 MY GYM</h1>
+<div id="home">
+<h2>Scegli allenamento</h2>
+<button class="main" onclick="start(0)">ALLENAMENTO 1</button>
+<button class="main" onclick="start(1)">ALLENAMENTO 2</button>
+<button class="main" onclick="start(2)">ALLENAMENTO 3</button>
+</div>
+<div id="work" hidden>
+<h3 id="progress"></h3>
+<div class="card">
+<h2 id="name"></h2>
+<p id="details"></p>
+<label>Peso (kg):
+<input id="weight" type="number" min="0" step="0.5">
+</label>
+<p id="sets"></p>
+<button class="main" onclick="complete()">✓ SERIE COMPLETATA</button>
+</div>
+<div class="card">
+<h3 id="timerType">RECUPERO</h3>
+<div id="clock">01:30</div>
+<button onclick="pause()">Pausa / Riprendi</button>
+<button onclick="adjust(-15)">-15 sec</button>
+<button onclick="adjust(15)">+15 sec</button>
+<button onclick="skip()">Salta</button>
+</div>
+<button onclick="move(-1)">◀ Precedente</button>
+<button onclick="move(1)">Successivo ▶</button>
+<p><button onclick="goHome()">🏠 Menu</button></p>
+</div>
+<div class="card">
+<h3>⚙️ Impostazioni recupero</h3>
+<p>Tra serie:
+<input id="seriesTime" type="number" value="90" min="1"> sec</p>
+<p>Tra esercizi:
+<input id="exerciseTime" type="number" value="120" min="1"> sec</p>
+<button onclick="saveSettings()">Salva tempi</button>
+</div>
+<script>
+const plans=[
+[
+["LAT MACHINE","8 / 10 / 12",55],
+["T-BAR","3 x 10",20],
+["LEG PRESS","3 x 10",110],
+["POLPACCI LEG PRESS","3 x 12",120],
+["LEG CURL","3 x 10",45],
+["SPALLE SOLLEVAMENTO","3 x 10",10],
+["ALZATE LATERALI CAVO","8 / 10 / 10",5],
+["PUSH DOWN CORDA","3 x 10",15]
+],
+[
+["CHEST PRESS","8 / 10 / 12",55],
+["SPINTE ALTE 30°","3 x 10",0],
+["APERTURE PANCA PIANA","3 x 10",0],
+["SPALLE SOLLEVAMENTO","3 x 10",10],
+["ALZATE LATERALI","3 x 10",6],
+["ALZATE LATERALI SEDUTO","3 x 10",5],
+["BICIPITI PANCA 45°","3 x 10",0],
+["CURL ALTERNATO","3 x 10",10]
+],
+[
+["LAT MACHINE","8 / 10 / 12",55],
+["T-BAR","8 / 10 / 12",30],
+["LAT PULLEY BASSO","3 x 12",40],
+["LEG PRESS","8 / 10 / 12",120],
+["POLPACCI LEG PRESS","3 x 12",120],
+["GLUTEI","4 x 12",60],
+["LEG EXTENSION","3 x 10",55],
+["FRENCH PRESS","3 x 10",8],
+["PUSH DOWN CORDA","4 x 10",15]
+]
+];
+let day=0,idx=0,series=0,left=90,running=false,end=0;
+const el=id=>document.getElementById(id);
+let tSeries=Number(localStorage.getItem("tSeries"))||90;
+let tExercise=Number(localStorage.getItem("tExercise"))||120;
+el("seriesTime").value=tSeries;
+el("exerciseTime").value=tExercise;
+function saveSettings(){
+tSeries=Math.max(1,Number(el("seriesTime").value)||90);
+tExercise=Math.max(1,Number(el("exerciseTime").value)||120);
+localStorage.setItem("tSeries",tSeries);
+localStorage.setItem("tExercise",tExercise);
+alert("Tempi salvati!");
+}
+function start(d){
+day=d;idx=0;series=0;
+el("home").hidden=true;
+el("work").hidden=false;
+show();
+}
+function show(){
+let e=plans[day][idx];
+el("progress").textContent="Allenamento "+(day+1)+" - Esercizio "+(idx+1)+"/"+plans[day].length;
+el("name").textContent=e[0];
+el("details").textContent="Ripetizioni: "+e[1];
+el("weight").value=localStorage.getItem("peso-"+day+"-"+idx)??e[2];
+el("sets").textContent="Serie completate: "+series;
+resetTimer(tSeries,"RECUPERO TRA SERIE");
+}
+el("weight").addEventListener("change",()=>{
+localStorage.setItem("peso-"+day+"-"+idx,el("weight").value);
+});
+function total(){
+let x=plans[day][idx][1];
+return Number(x.match(/^\d+/)[0])===8?3:Number(x.match(/^\d+/)[0]);
+}
+function complete(){
+series++;
+el("sets").textContent="Serie completate: "+series;
+if(series>=total()){
+resetTimer(tExercise,"RECUPERO TRA ESERCIZI");
+}else{
+resetTimer(tSeries,"RECUPERO TRA SERIE");
+}
+resume();
+}
+function move(n){
+idx=Math.max(0,Math.min(plans[day].length-1,idx+n));
+series=0;show();
+}
+function resetTimer(seconds,label){
+running=false;left=seconds;
+el("timerType").textContent=label;
+draw();
+}
+function draw(){
+let n=Math.max(0,Math.ceil(left));
+el("clock").textContent=String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+}
+function resume(){
+running=true;end=Date.now()+left*1000;
+}
+function pause(){
+if(running){left=Math.max(0,(end-Date.now())/1000);running=false;}
+else if(left>0)resume();
+draw();
+}
+function adjust(n){
+left=Math.max(0,left+n);
+if(running)end=Date.now()+left*1000;
+draw();
+}
+function skip(){running=false;left=0;draw();}
+function goHome(){
+running=false;
+el("work").hidden=true;
+el("home").hidden=false;
+}
+setInterval(()=>{
+if(!running)return;
+left=Math.max(0,(end-Date.now())/1000);
+draw();
+if(left===0){
+running=false;
+el("timerType").textContent="✅ RECUPERO TERMINATO";
+}
+},250);
+</script>
 </body>
 </html>
