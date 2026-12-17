@@ -134,8 +134,17 @@ Disegno dell'esercizio da inserire
 <button class="green" onclick="complete()">
 ✓ SERIE COMPLETATA
 </button>
+<div id="timerBox" hidden>
+<h3 id="timerTitle">RECUPERO</h3>
+<div id="timerClock" style="font-size:48px;font-weight:bold">
+ 01:30
 </div>
-
+<button onclick="pauseTimer()">Pausa / Riprendi</button>
+<button onclick="adjustTimer(-15)">-15 sec</button>
+<button onclick="adjustTimer(15)">+15 sec</button>
+<buttom onclick="skipTimer()">Salta</buttom>
+</div>
+ 
 <div class="nav">
 <button onclick="move(-1)">◀ Prec.</button>
 <button onclick="move(1)">Segu. ▶</button>
@@ -270,14 +279,19 @@ function show(){
 
 function complete(){
  const total=plans[day][idx][2].length;
- if(completed<total)completed++;
+ 
+ if(completed>=total)return;
+
+ completed++;
 
  el("sets").textContent=
  "Serie completate: "+completed+
  " / "+total;
 
  if(completed===total){
- alert("Esercizio completato!");
+ starTimer(120,"RECUPERO TRA ESERCIZI");
+ }else{
+ startTimer(90,"RECUPERO TRA SERIE");
  }
 }
 
@@ -296,6 +310,62 @@ function goHome(){
  el("home").hidden=false;
  window.scrollTo(0,0);
 }
+ let timerSeconds=0;
+let timerRunning=false;
+let timerEnd=0;
+
+function drawTimer(){
+ const n=Math.max(0,Math.ceil(timerSeconds));
+ const min=String(Math.floor(n/60)).padStart(2,"0");
+ const sec=String(n%60).padStart(2,"0");
+ el("timerClock").textContent=min+":"+sec;
+}
+
+function startTimer(seconds,title){
+ timerSeconds=seconds;
+ timerEnd=Date.now()+seconds*1000;
+ timerRunning=true;
+ el("timerBox").hidden=false;
+ el("timerTitle").textContent=title;
+ drawTimer();
+}
+
+function pauseTimer(){
+ if(timerRunning){
+  timerSeconds=Math.max(0,(timerEnd-Date.now())/1000);
+  timerRunning=false;
+ }else if(timerSeconds>0){
+  timerEnd=Date.now()+timerSeconds*1000;
+  timerRunning=true;
+ }
+ drawTimer();
+}
+
+function adjustTimer(value){
+ timerSeconds=Math.max(0,timerSeconds+value);
+ if(timerRunning){
+  timerEnd=Date.now()+timerSeconds*1000;
+ }
+ drawTimer();
+}
+
+function skipTimer(){
+ timerRunning=false;
+ timerSeconds=0;
+ el("timerBox").hidden=true;
+}
+
+setInterval(()=>{
+ if(!timerRunning)return;
+
+ timerSeconds=Math.max(0,(timerEnd-Date.now())/1000);
+ drawTimer();
+
+ if(timerSeconds===0){
+  timerRunning=false;
+  el("timerTitle").textContent="✅ RECUPERO TERMINATO";
+ }
+},250);
 </script>
 </body>
 </html>
