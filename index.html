@@ -5,174 +5,297 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Gym</title>
 <style>
-body{background:#142033;color:white;font-family:Arial;margin:0;padding:18px;text-align:center}
-button{padding:15px;margin:6px;border:0;border-radius:12px;font-size:17px}
-.main{background:#25b56a;color:white}
-.card{background:#263750;padding:18px;border-radius:18px;margin:15px 0}
-input{width:75px;padding:10px;font-size:20px;border-radius:8px}
-#clock{font-size:55px;font-weight:bold}
-small{color:#b8c7d9}
+*{box-sizing:border-box}
+body{
+ background:#172033;
+ color:white;
+ font-family:Arial,sans-serif;
+ margin:0;
+ padding:18px;
+ text-align:center;
+}
+h1{font-size:34px;margin:20px 0 28px}
+h2{font-size:24px}
+button{
+ border:0;
+ border-radius:12px;
+ padding:14px;
+ margin:6px;
+ font-size:17px;
+ cursor:pointer;
+}
+.green{background:#55b477;color:white}
+.card{
+ background:#293a53;
+ padding:20px 12px;
+ border-radius:18px;
+ margin:18px 0;
+}
+#home button{
+ display:block;
+ width:85%;
+ max-width:300px;
+ margin:18px auto;
+}
+#home{padding-top:15px}
+#work[hidden],#home[hidden]{display:none}
+#picture{
+ width:100%;
+ max-width:340px;
+ max-height:320px;
+ object-fit:contain;
+ border-radius:12px;
+ background:white;
+ margin:12px auto;
+}
+#picture[hidden]{display:none}
+#noPicture{
+ background:#354963;
+ padding:35px 10px;
+ border-radius:12px;
+ margin:12px 0;
+ color:#d5e1ef;
+}
+.weights{
+ display:flex;
+ justify-content:center;
+ gap:8px;
+ flex-wrap:wrap;
+ margin:20px 0;
+}
+.weightBox{
+ background:#354963;
+ padding:10px 5px;
+ border-radius:12px;
+ min-width:85px;
+ flex:1;
+ max-width:110px;
+}
+.weightBox input{
+ width:100%;
+ padding:9px 3px;
+ font-size:19px;
+ text-align:center;
+ border-radius:8px;
+ border:0;
+}
+.weightBox label{
+display:block;
+ font-size:13px;
+ margin-bottom:8px;
+}
+.nav{
+ display:flex;
+ justify-content:center;
+ gap:12px;
+}
+.nav button{
+ width:45%;
+ max-width:160px;
+}
+#details{color:#d7e2f0}
+#sets{font-weight:bold}
 </style>
 </head>
 <body>
+
 <h1>💪 MY GYM</h1>
+
 <div id="home">
 <h2>Scegli allenamento</h2>
-<button class="main" onclick="start(0)">ALLENAMENTO 1</button>
-<button class="main" onclick="start(1)">ALLENAMENTO 2</button>
-<button class="main" onclick="start(2)">ALLENAMENTO 3</button>
+<button class="green" onclick="start(0)">
+ALLENAMENTO 1
+</button>
+<button class="green" onclick="start(1)">
+ALLENAMENTO 2
+</button>
+<button class="green" onclick="start(2)">
+ALLENAMENTO 3
+</button>
 </div>
+
 <div id="work" hidden>
 <h3 id="progress"></h3>
+
 <div class="card">
 <h2 id="name"></h2>
 <p id="details"></p>
-<label>Peso (kg):
-<input id="weight" type="number" min="0" step="0.5">
-</label>
+
+<img id="picture" hidden alt="Disegno esercizio">
+<div id="noPicture">
+Disegno dell'esercizio da inserire
+</div>
+
+<h3>Pesi per serie (kg)</h3>
+<div id="weights" class="weights"></div>
+
 <p id="sets"></p>
-<button class="main" onclick="complete()">✓ SERIE COMPLETATA</button>
+
+<button class="green" onclick="complete()">
+✓ SERIE COMPLETATA
+</button>
 </div>
-<div class="card">
-<h3 id="timerType">RECUPERO</h3>
-<div id="clock">01:30</div>
-<button onclick="pause()">Pausa / Riprendi</button>
-<button onclick="adjust(-15)">-15 sec</button>
-<button onclick="adjust(15)">+15 sec</button>
-<button onclick="skip()">Salta</button>
+
+<div class="nav">
+<button onclick="move(-1)">◀ Prec.</button>
+<button onclick="move(1)">Segu. ▶</button>
 </div>
-<button onclick="move(-1)">◀ Precedente</button>
-<button onclick="move(1)">Successivo ▶</button>
-<p><button onclick="goHome()">🏠 Menu</button></p>
+
+<p>
+<button onclick="goHome()">🏠 Menu</button>
+</p>
 </div>
-<div class="card">
-<h3>⚙️ Impostazioni recupero</h3>
-<p>Tra serie:
-<input id="seriesTime" type="number" value="90" min="1"> sec</p>
-<p>Tra esercizi:
-<input id="exerciseTime" type="number" value="120" min="1"> sec</p>
-<button onclick="saveSettings()">Salva tempi</button>
-</div>
+
 <script>
 const plans=[
 [
-["LAT MACHINE","8 / 10 / 12",55],
-["T-BAR","3 x 10",20],
-["LEG PRESS","3 x 10",110],
-["POLPACCI LEG PRESS","3 x 12",120],
-["LEG CURL","3 x 10",45],
-["SPALLE SOLLEVAMENTO","3 x 10",10],
-["ALZATE LATERALI CAVO","8 / 10 / 10",5],
-["PUSH DOWN CORDA","3 x 10",15]
+["LAT MACHINE","Presa media",[8,10,12],[55,50,45]],
+["T-BAR","Supporto petto",[8,10,12],[30,25,20]],
+["LAT PULLEY BASSO","Presa a V",[12,12,12],[40,40,40]],
+["LEG PRESS","",[8,10,12],[120,110,100]],
+["POLPACCI LEG PRESS","",[12,12,12],[120,120,120]],
+["GLUTEI","",[12,12,12,12],[60,60,60,60]],
+["LEG EXTENSION","",[10,10,10],[55,55,55]],
+["FRENCH PRESS","Manubri 80°",[10,10,10],[8,8,8]],
+["PUSH DOWN","Corda presa neutra",[10,10,10,10],[15,15,15,15]]
 ],
 [
-["CHEST PRESS","8 / 10 / 12",55],
-["SPINTE ALTE 30°","3 x 10",0],
-["APERTURE PANCA PIANA","3 x 10",0],
-["SPALLE SOLLEVAMENTO","3 x 10",10],
-["ALZATE LATERALI","3 x 10",6],
-["ALZATE LATERALI SEDUTO","3 x 10",5],
-["BICIPITI PANCA 45°","3 x 10",0],
-["CURL ALTERNATO","3 x 10",10]
+["CHEST PRESS","",[8,10,12],[60,55,50]],
+["SPINTE ALTE","2 manubri, schienale 30°",[10,10,10],[12,12,12]],
+["PECTORAL","Chiusure al petto",[12,10,10],[30,30,30]],
+["SPINTE SEDUTO","2 manubri, schienale 80°",[8,10,12],[12,10,8]],
+["ALZATE LATERALI","2 manubri",[10,10,10],[5,5,5]],
+["ALZATE LATERALI","Busto a 90°",[10,10,10],[4,4,4]],
+["GLUTEI","",[12,12,12,12],[60,60,60,60]],
+["BICIPITI CURL","2 manubri, panca 45°",[10,10,10],[8,8,8]],
+["CURL A MARTELLO","In piedi, 2 manubri",[10,10,10],[8,8,8]]
 ],
 [
-["LAT MACHINE","8 / 10 / 12",55],
-["T-BAR","8 / 10 / 12",30],
-["LAT PULLEY BASSO","3 x 12",40],
-["LEG PRESS","8 / 10 / 12",120],
-["POLPACCI LEG PRESS","3 x 12",120],
-["GLUTEI","4 x 12",60],
-["LEG EXTENSION","3 x 10",55],
-["FRENCH PRESS","3 x 10",8],
-["PUSH DOWN CORDA","4 x 10",15]
+["LAT MACHINE","Presa media",[8,10,12],[55,50,45]],
+["CHEST PRESS","",[8,10,12],[60,55,50]],
+["T-BAR","Supporto petto",[8,10,12],[30,25,20]],
+["LEG PRESS","",[8,10,12],[120,110,100]],
+["POLPACCI LEG PRESS","",[12,12,12],[120,120,120]],
+["LEG CURL FEMORALI","",[10,10,10],[45,45,45]],
+["SPINTE SEDUTO","2 manubri, schienale 80°",[8,10,12],[12,10,8]],
+["ALZATE LATERALI CAVO","",[8,10,10],[5,2.5,2.5]],
+["PUSH DOWN","Asta, mani prone",[10,10,10],[20,20,20]]
 ]
 ];
-let day=0,idx=0,series=0,left=90,running=false,end=0;
+
+let day=0;
+let idx=0;
+let completed=0;
+
 const el=id=>document.getElementById(id);
-let tSeries=Number(localStorage.getItem("tSeries"))||90;
-let tExercise=Number(localStorage.getItem("tExercise"))||120;
-el("seriesTime").value=tSeries;
-el("exerciseTime").value=tExercise;
-function saveSettings(){
-tSeries=Math.max(1,Number(el("seriesTime").value)||90);
-tExercise=Math.max(1,Number(el("exerciseTime").value)||120);
-localStorage.setItem("tSeries",tSeries);
-localStorage.setItem("tExercise",tExercise);
-alert("Tempi salvati!");
-}
+
 function start(d){
-day=d;idx=0;series=0;
-el("home").hidden=true;
-el("work").hidden=false;
-show();
+ day=d;
+ idx=0;
+ completed=0;
+ el("home").hidden=true;
+ el("work").hidden=false;
+ show();
 }
+
 function show(){
-let e=plans[day][idx];
-el("progress").textContent="Allenamento "+(day+1)+" - Esercizio "+(idx+1)+"/"+plans[day].length;
-el("name").textContent=e[0];
-el("details").textContent="Ripetizioni: "+e[1];
-el("weight").value=localStorage.getItem("peso-"+day+"-"+idx)??e[2];
-el("sets").textContent="Serie completate: "+series;
-resetTimer(tSeries,"RECUPERO TRA SERIE");
+ const e=plans[day][idx];
+
+ el("progress").textContent=
+ "Allenamento "+(day+1)+
+ " - Esercizio "+(idx+1)+
+ "/"+plans[day].length;
+
+ el("name").textContent=e[0];
+ el("details").textContent=
+ e[1]+
+ (e[1]?" | ":"")+
+ "Ripetizioni: "+e[2].join(" / ");
+
+ const picture=el("picture");
+ const imageName="images/g"+(day+1)+
+ "-e"+(idx+1)+".png";
+
+ picture.hidden=true;
+ el("noPicture").hidden=false;
+
+ picture.onload=()=>{
+ picture.hidden=false;
+ el("noPicture").hidden=true;
+ };
+ picture.onerror=()=>{
+ picture.hidden=true;
+ el("noPicture").hidden=false;
+ };
+ picture.src=imageName;
+
+ const area=el("weights");
+ area.innerHTML="";
+
+ e[2].forEach((reps,i)=>{
+ const box=document.createElement("div");
+ box.className="weightBox";
+
+ const label=document.createElement("label");
+ label.textContent="Serie "+(i+1)+
+ " · "+reps+" rip.";
+
+ const input=document.createElement("input");
+ input.type="number";
+ input.min="0";
+ input.step="0.5";
+ input.inputMode="decimal";
+
+ const key="mygym-"+day+"-"+idx+"-"+i;
+ const saved=localStorage.getItem(key);
+
+ input.value=saved===null?e[3][i]:saved;
+
+ input.addEventListener("input",()=>{
+ if(input.value!=="" &&
+ Number(input.value)>=0){
+ localStorage.setItem(key,input.value);
+ }
+ });
+
+ box.appendChild(label);
+ box.appendChild(input);
+ area.appendChild(box);
+ });
+
+ el("sets").textContent=
+ "Serie completate: "+completed+
+ " / "+e[2].length;
 }
-el("weight").addEventListener("change",()=>{
-localStorage.setItem("peso-"+day+"-"+idx,el("weight").value);
-});
-function total(){
-let x=plans[day][idx][1];
-return Number(x.match(/^\d+/)[0])===8?3:Number(x.match(/^\d+/)[0]);
-}
+
 function complete(){
-series++;
-el("sets").textContent="Serie completate: "+series;
-if(series>=total()){
-resetTimer(tExercise,"RECUPERO TRA ESERCIZI");
-}else{
-resetTimer(tSeries,"RECUPERO TRA SERIE");
+ const total=plans[day][idx][2].length;
+ if(completed<total)completed++;
+
+ el("sets").textContent=
+ "Serie completate: "+completed+
+ " / "+total;
+
+ if(completed===total){
+ alert("Esercizio completato!");
+ }
 }
-resume();
-}
+
 function move(n){
-idx=Math.max(0,Math.min(plans[day].length-1,idx+n));
-series=0;show();
+ const next=idx+n;
+ if(next<0 || next>=plans[day].length)return;
+
+ idx=next;
+ completed=0;
+ show();
+ window.scrollTo(0,0);
 }
-function resetTimer(seconds,label){
-running=false;left=seconds;
-el("timerType").textContent=label;
-draw();
-}
-function draw(){
-let n=Math.max(0,Math.ceil(left));
-el("clock").textContent=String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
-}
-function resume(){
-running=true;end=Date.now()+left*1000;
-}
-function pause(){
-if(running){left=Math.max(0,(end-Date.now())/1000);running=false;}
-else if(left>0)resume();
-draw();
-}
-function adjust(n){
-left=Math.max(0,left+n);
-if(running)end=Date.now()+left*1000;
-draw();
-}
-function skip(){running=false;left=0;draw();}
+
 function goHome(){
-running=false;
-el("work").hidden=true;
-el("home").hidden=false;
+ el("work").hidden=true;
+ el("home").hidden=false;
+ window.scrollTo(0,0);
 }
-setInterval(()=>{
-if(!running)return;
-left=Math.max(0,(end-Date.now())/1000);
-draw();
-if(left===0){
-running=false;
-el("timerType").textContent="✅ RECUPERO TERMINATO";
-}
-},250);
 </script>
 </body>
 </html>
